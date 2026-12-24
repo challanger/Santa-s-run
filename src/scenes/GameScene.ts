@@ -3,6 +3,7 @@ import { BIRD_FRAMES, CHIMNEY, FIRST_BACK_HOUSE, FX, LAMP_FRAME, MAP, POLICE_LIG
 import { centreOf } from '../logic/buildings';
 import { Game, type AlertReason, type GameEvent } from '../logic/game';
 import { parseMap, type TiledMap, type WorldMap } from '../logic/mapLoader';
+import { sirenFor } from '../logic/soundtrack';
 import type { Building } from '../logic/types';
 import { sound } from '../sound';
 import type { HudScene } from './HudScene';
@@ -70,9 +71,10 @@ export class GameScene extends Phaser.Scene {
     this.scale.on('resize', this.fitCamera, this);
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.fitCamera, this);
-      sound.setSiren(false);
+      sound.setSiren(null);
     });
 
+    sound.startMusic();
     this.scene.launch('Hud');
     this.hud = this.scene.get('Hud') as HudScene;
   }
@@ -204,13 +206,11 @@ export class GameScene extends Phaser.Scene {
 
   private drawCars(dt: number): void {
     const blink = Math.sin(this.time.now / 70);
-    let sirens = false;
     this.model.police.cars.forEach((car, i) => {
       const { body, red, blue } = this.carViews[i];
       body.setPosition(car.x, car.y);
       body.rotation = Phaser.Math.Angle.RotateTo(body.rotation, car.heading, dt * 0.012);
       const alert = car.mode === 'racing' || car.mode === 'searching';
-      sirens ||= car.mode === 'racing';
       if (alert) body.play('siren', true);
       else body.stop().setFrame(POLICE_LIGHTS_OFF);
       const side = 14;
@@ -219,7 +219,7 @@ export class GameScene extends Phaser.Scene {
       red.setVisible(alert).setPosition(car.x + sx, car.y - sy).setAlpha(blink > 0 ? 0.9 : 0.15);
       blue.setVisible(alert).setPosition(car.x - sx, car.y + sy).setAlpha(blink > 0 ? 0.15 : 0.9);
     });
-    sound.setSiren(sirens && this.model.status === 'playing');
+    sound.setSiren(this.model.status === 'playing' ? sirenFor(this.model.police.cars, this.model.santa) : null);
   }
 
   private drawSnowmen(): void {
@@ -360,6 +360,7 @@ export class GameScene extends Phaser.Scene {
         this.showArrest(event.reason);
         break;
       case 'won':
+        sound.stopMusic();
         sound.won();
         this.time.delayedCall(1300, () => this.hud.showEnd(true));
         break;
@@ -407,6 +408,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showArrest(reason: AlertReason): void {
+    sound.stopMusic();
     sound.lost();
     this.sleigh.stop().setFrame(SLEIGH.empty);
     const { x, y } = this.sleigh;

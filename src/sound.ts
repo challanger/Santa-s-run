@@ -1,9 +1,15 @@
-/** Small synthesised sound effects, so the game ships no audio files. */
+import type { Siren } from './logic/soundtrack';
+import { Music } from './music';
+
+/** All sound is synthesised, so the game ships no audio files. */
 class Sound {
   muted = false;
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
-  private siren: { gain: GainNode } | null = null;
+  private siren: { gain: GainNode; sweep: OscillatorNode } | null = null;
+  private sirenOn = false;
+  private music: Music | null = null;
+  private musicWanted = false;
 
   /** Browsers only allow audio after a tap or key press, so call this from one. */
   unlock(): void {
@@ -13,8 +19,15 @@ class Sound {
         this.master = this.context.createGain();
         this.master.gain.value = this.muted ? 0 : 0.5;
         this.master.connect(this.context.destination);
+        if (this.musicWanted) this.startMusic();
+        // Silence when the player switches to another tab or app.
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) void this.context?.suspend().catch(() => undefined);
+          else void this.context?.resume().catch(() => undefined);
+        });
       }
-      if (this.context.state === 'suspended') void this.context.resume().catch(() => undefined);
+      // iPhones also report "interrupted", after a phone call for example
+      if (this.context.state !== 'running') void this.context.resume().catch(() => undefined);
     } catch {
       this.context = null; // no audio here; the game plays on without it
     }
@@ -57,27 +70,52 @@ class Sound {
     [392, 370, 349, 330].forEach((f, i) => this.tone(f, i * 0.28, i === 3 ? 0.9 : 0.26, 'sawtooth', 0.14));
   }
 
-  /** A looping two-tone siren. Safe to call every frame. */
-  setSiren(on: boolean): void {
+  startMusic(): void {
+    this.musicWanted = true;
+    if (!this.context || !this.master) return; // unlock() starts it
+    this.music ??= new Music(this.context, this.master);
+    this.music.start();
+  }
+
+  stopMusic(): void {
+    this.musicWanted = false;
+    this.music?.stop();
+  }
+
+  /** The police siren. Safe to call every frame; null turns it off. */
+  setSiren(siren: Siren | null): void {
     if (!this.context || !this.master) return;
-    if (!this.siren) {
-      if (!on) return;
-      const gain = this.context.createGain();
-      gain.gain.value = 0;
-      const voice = this.context.createOscillator();
-      const wobble = this.context.createOscillator();
-      const depth = this.context.createGain();
-      voice.type = 'triangle';
-      voice.frequency.value = 760;
-      wobble.frequency.value = 1.6;
-      depth.gain.value = 210;
-      wobble.connect(depth).connect(voice.frequency);
-      voice.connect(gain).connect(this.master);
-      voice.start();
-      wobble.start();
-      this.siren = { gain };
+    const now = this.context.currentTime;
+    if (siren && !this.siren) this.siren = this.buildSiren(this.context, this.master);
+    if (!this.siren) return;
+    const { gain, sweep } = this.siren;
+    gain.gain.setTargetAtTime(siren ? siren.volume * 0.4 : 0, now, 0.1);
+    if (siren) sweep.frequency.setTargetAtTime(siren.sound === 'yelp' ? 3 : 0.55, now, 0.05);
+    if ((siren !== null) !== this.sirenOn) {
+      this.sirenOn = siren !== null;
+      this.music?.duck(this.sirenOn);
     }
-    this.siren.gain.gain.setTargetAtTime(on ? 0.13 : 0, this.context.currentTime, 0.12);
+  }
+
+  /** One tone that sweeps up and down between about 600 and 1400 Hz. */
+  private buildSiren(context: AudioContext, destination: AudioNode): { gain: GainNode; sweep: OscillatorNode } {
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    const horn = context.createBiquadFilter();
+    horn.type = 'lowpass';
+    horn.frequency.value = 2600;
+    const voice = context.createOscillator();
+    voice.type = 'sawtooth';
+    voice.frequency.value = 1000;
+    const sweep = context.createOscillator();
+    sweep.type = 'triangle';
+    const depth = context.createGain();
+    depth.gain.value = 400;
+    sweep.connect(depth).connect(voice.frequency);
+    voice.connect(horn).connect(gain).connect(destination);
+    voice.start();
+    sweep.start();
+    return { gain, sweep };
   }
 
   private tone(frequency: number, delay: number, length: number, type: OscillatorType, volume: number, slideTo?: number): void {

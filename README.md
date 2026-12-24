@@ -22,7 +22,7 @@ GitHub Actions runs the type check and the unit tests on every push (`.github/wo
 | A house without decorations, a school, a church or a business | The alarm rings, and its lights and those of the buildings directly beside it come on. Stay over 4 seconds and police race over. Once he leaves, the lights go out after 9 seconds. |
 | Any building with its lights on | He is caught. Police race to him and the game is lost. |
 
-Police cars patrol the streets near their marker with their lights off until they are called. They do not notice Santa on patrol. Snowmen throw snowballs at any police car that passes; the police ignore them.
+Police cars patrol the streets near their marker with their lights off until they are called. They do not notice Santa on patrol. Sirens sound whenever they are searching or racing. Snowmen throw snowballs at any police car that passes; the police ignore them.
 
 Staying in one place for 8 seconds starts a police search of the nearby streets. After 7 more seconds they find him. Moving on calls them off. Deliver to every decorated house to win. Each game decorates a new random 60 to 80% of the houses in each town.
 
@@ -49,5 +49,7 @@ Keep the tilesets embedded, the layer format CSV, and the map finite.
 - `src/scenes/`: Phaser scenes that draw the state of the rules and pass input to them.
 - `public/assets/`: sprite sheets, bitmap font and map.
 - `tools/`: the Python (Pillow) scripts that drew the sprites and laid out the first map. `make_map.py` will not overwrite the map unless given `--force`.
+
+Music and sound effects are synthesised in the browser (`src/music.ts`, `src/sound.ts`). The carols are Deck the Halls, Jingle Bells and Silent Night, all in the public domain; the notes are in `src/logic/soundtrack.ts`.
 
 Fonts: Fredoka (SIL OFL 1.1) and Mountains of Christmas (Apache 2.0); licences are in `tools/fonts`.
