@@ -1,0 +1,34 @@
+import Phaser from 'phaser';
+import { FONT, FX, IMAGES, MAP, SHEETS, SLEIGH } from '../assets';
+
+/** Loads everything, with the sleigh flying across as the progress bar. */
+export class BootScene extends Phaser.Scene {
+  constructor() {
+    super('Boot');
+  }
+
+  preload(): void {
+    this.load.setPath('assets');
+    for (const [key, [frameWidth, frameHeight]] of Object.entries(SHEETS)) {
+      this.load.spritesheet(key, `sprites/${key}.png`, { frameWidth, frameHeight });
+    }
+    for (const key of IMAGES) this.load.image(key, `sprites/${key}.png`);
+    this.load.bitmapFont(FONT, `fonts/${FONT}.png`, `fonts/${FONT}.xml`);
+    this.load.tilemapTiledJSON(MAP, `maps/${MAP}.json`);
+
+    this.load.once('filecomplete-spritesheet-sleigh', () => {
+      const sleigh = this.add.sprite(0, this.scale.height / 2, 'sleigh', SLEIGH.firstRun);
+      const move = (progress: number) => sleigh.setX(this.scale.width * (0.15 + 0.7 * progress));
+      move(this.load.progress);
+      this.load.on('progress', move);
+    });
+  }
+
+  create(): void {
+    this.anims.create({ key: 'run', frames: this.anims.generateFrameNumbers('sleigh', { start: SLEIGH.firstRun, end: SLEIGH.lastRun }), frameRate: 10, repeat: -1 });
+    this.anims.create({ key: 'twinkle', frames: this.anims.generateFrameNumbers('house_decor', {}), frameRate: 2, repeat: -1 });
+    this.anims.create({ key: 'siren', frames: this.anims.generateFrameNumbers('police', {}), frameRate: 7, repeat: -1 });
+    this.anims.create({ key: 'bell', frames: this.anims.generateFrameNumbers('fx', { frames: [FX.bellLeft, FX.bellRight] }), frameRate: 9, repeat: -1 });
+    this.scene.start('Title');
+  }
+}

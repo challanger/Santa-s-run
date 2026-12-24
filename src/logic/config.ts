@@ -1,0 +1,65 @@
+/** Every number that tunes the game. Times are milliseconds, distances are world pixels. */
+export interface GameConfig {
+  /** Share of each town's houses that get decorations, picked at random per game. */
+  decoratedMin: number;
+  decoratedMax: number;
+
+  santaMaxSpeed: number;
+  santaAcceleration: number;
+  /** Fraction of speed kept after one second without input. */
+  santaGlide: number;
+  /** How far outside a building's walls Santa can still land on it. */
+  landingMargin: number;
+  deliveryMs: number;
+
+  /** Largest gap between two buildings that still counts as "directly beside". */
+  neighbourGap: number;
+  /** How long lights stay on once Santa has left. */
+  lightsOffMs: number;
+  /** How long Santa can sit on an alarmed building before the police are sent. */
+  alarmStayMs: number;
+
+  /** Moving less than this far still counts as staying in one place. */
+  loiterRadius: number;
+  /** Staying in one place this long starts a street search. */
+  searchAfterMs: number;
+  /** The search lasts this long before the police know where Santa is. */
+  foundAfterMs: number;
+  /** How far from Santa the searching cars roam, in tiles. */
+  searchRadiusTiles: number;
+
+  policeRaceSpeed: number;
+  policeSearchSpeed: number;
+  policeReturnSpeed: number;
+  carsPerRaid: number;
+  carsPerSearch: number;
+  /** If no car can reach a caught Santa (a broken map, say), the arrest happens anyway. */
+  arrestFallbackMs: number;
+}
+
+export const DEFAULT_CONFIG: Readonly<GameConfig> = {
+  decoratedMin: 0.6,
+  decoratedMax: 0.8,
+
+  santaMaxSpeed: 560,
+  santaAcceleration: 1500,
+  santaGlide: 0.02,
+  landingMargin: 24,
+  deliveryMs: 2000,
+
+  neighbourGap: 96,
+  lightsOffMs: 9000,
+  alarmStayMs: 4000,
+
+  loiterRadius: 170,
+  searchAfterMs: 8000,
+  foundAfterMs: 7000,
+  searchRadiusTiles: 9,
+
+  policeRaceSpeed: 720,
+  policeSearchSpeed: 300,
+  policeReturnSpeed: 260,
+  carsPerRaid: 3,
+  carsPerSearch: 3,
+  arrestFallbackMs: 12000,
+};

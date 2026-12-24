@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Santa's Run</title>
+    <meta name="claude:search" content="A top-down night-time stealth game. The player flies Santa's sleigh over four snowy towns, lands on dark decorated houses to deliver presents, and avoids lit windows, alarms and police cars. Plays with a keyboard or touch. Also: Christmas arcade game, Phaser game." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <link rel="icon" type="image/png" href="./assets/sprites/icon.png" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #1b2140; overflow: hidden; overscroll-behavior: none; }
+      #game { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+      #game canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
