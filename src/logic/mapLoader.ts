@@ -51,6 +51,8 @@ export interface WorldMap {
   policeStarts: Point[];
   /** Where the snowmen stand, from the "props" layer. */
   snowmen: Point[];
+  /** The middle of each decorated tree in the "landmarks" layer. Birds live in them. */
+  christmasTrees: Point[];
 }
 
 const BUILDING_KINDS: readonly string[] = ['house', 'school', 'church', 'business'];
@@ -78,6 +80,7 @@ export function parseMap(map: TiledMap): WorldMap {
   const policeStarts = markers.filter((marker) => classOf(marker) === 'police').map(({ x, y }) => ({ x, y }));
   if (!policeStarts.length) throw new Error('Map: add at least one point of class "police" to the "markers" layer');
 
+  const landmarks = objects(map, 'landmarks').map((object) => ({ name: object.name, objectClass: classOf(object), ...tileObject(map, object) }));
   return {
     width: map.width * tileSize,
     height: map.height * tileSize,
@@ -85,9 +88,12 @@ export function parseMap(map: TiledMap): WorldMap {
     roads: new RoadNetwork(map.width, map.height, tileSize, roadData.map((gid) => gid !== 0)),
     buildings,
     towns,
-    landmarks: objects(map, 'landmarks').map((object) => ({ name: object.name, ...tileObject(map, object) })),
+    landmarks,
     santaStart: { x: start.x, y: start.y },
     policeStarts,
+    christmasTrees: landmarks
+      .filter((l) => (l.objectClass || l.tileClass) === 'christmas_tree')
+      .map((l) => ({ x: l.x + l.width / 2, y: l.y + l.height / 2 })),
     snowmen: propsOfClass(map, 'snowman'),
   };
 }

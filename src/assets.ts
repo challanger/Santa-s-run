@@ -16,6 +16,7 @@ export const SHEETS = {
   sound: [80, 80],
   snowman: [64, 64],
   snowball: [48, 48],
+  birds: [40, 40],
   dots: [16, 16],
 } as const;
 
@@ -24,6 +25,8 @@ export const IMAGES = ['tiles', 'props', 'sleigh_shadow', 'glow', 'reticle', 'st
 export const FX = { delivered: 0, bellLeft: 1, bellRight: 2, warning: 3, search: 4, sparkle: 5, snow: 6 } as const;
 export const SANTA = { standing: 0, withSack: 1, inChimney: 2, caught: 3, officer: 4 } as const;
 export const SLEIGH = { firstRun: 0, lastRun: 3, empty: 4 } as const;
+/** Wing positions in one row of the birds sheet: up, level, down. */
+export const BIRD_FRAMES = 3;
 export const SNOWMAN = { still: 0, wave: 1, windUp: 2, throw: 3 } as const;
 export const BUTTON = { land: 0, takeOff: 1, nothing: 2 } as const;
 export const DOT = { todo: 0, done: 1, police: 2, plain: 3, santa: 4, patrol: 5 } as const;

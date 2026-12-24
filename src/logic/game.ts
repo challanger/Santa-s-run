@@ -1,3 +1,4 @@
+import { BirdFlock } from './birds';
 import { buildingAt, centreOf, createBuildings } from './buildings';
 import { DEFAULT_CONFIG, type GameConfig } from './config';
 import { LoiterWatch } from './loiter';
@@ -43,6 +44,7 @@ export class Game {
   readonly santa: Santa;
   readonly police: PoliceForce;
   readonly snowmen: SnowmanCrew;
+  readonly birds: BirdFlock;
   readonly loiter: LoiterWatch;
   readonly config: GameConfig;
   /** Set while police race to Santa. */
@@ -70,6 +72,7 @@ export class Game {
     this.santa = createSanta(map.santaStart);
     this.police = new PoliceForce(map.roads, map.policeStarts, this.config, rng);
     this.snowmen = new SnowmanCrew(map.snowmen, this.config);
+    this.birds = new BirdFlock(map.christmasTrees, this.config, rng);
     this.loiter = new LoiterWatch(map.santaStart, this.config);
   }
 
@@ -106,7 +109,7 @@ export class Game {
     // Nothing threatens Santa until the player first touches the controls.
     this.started ||= steering || input.action;
     if (!this.started) {
-      this.updateStreets(dtMs); // patrols are already out
+      this.updateTown(dtMs); // patrols are already out
       return;
     }
 
@@ -116,11 +119,13 @@ export class Game {
     this.updateLights(dtMs);
     if (this.status !== 'playing') return;
     this.updateThreats(dtMs);
-    this.updateStreets(dtMs);
+    this.updateTown(dtMs);
     this.checkArrest(dtMs);
   }
 
-  private updateStreets(dtMs: number): void {
+  /** Everything that goes on around Santa, also before the player starts. */
+  private updateTown(dtMs: number): void {
+    this.birds.update(dtMs);
     this.police.update(dtMs);
     this.events.push(...this.snowmen.update(dtMs, this.police.cars));
   }

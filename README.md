@@ -37,7 +37,7 @@ Open `public/assets/maps/santas-run.json` in [Tiled](https://www.mapeditor.org),
 | `ground`, `props`, `trees` | Scenery. Snowmen placed in `props` throw snowballs at passing police cars. |
 | `roads` | Any tile here is a road that police can drive on. Use the "Roads" terrain brush. |
 | `buildings` | Tile objects. Drop one in from the `houses` or `civic` tileset with Insert Tile; the tile already knows whether it is a house, school, church or business. The second row of `houses` faces up the screen, for the street above. |
-| `landmarks` | Town trees, fountains, ponds, gazebos |
+| `landmarks` | Town trees, fountains, ponds, gazebos. Birds fly out of every decorated Christmas tree. |
 | `towns` | One named rectangle per town. Every building must be inside one. |
 | `markers` | Points of class `santa` (start) and `police` (where each patrol car starts) |
 

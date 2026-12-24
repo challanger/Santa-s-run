@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHIMNEY, FIRST_BACK_HOUSE, FX, LAMP_FRAME, MAP, POLICE_LIGHTS_OFF, SANTA, SLEIGH, SNOWMAN, TIMER_FRAMES } from '../assets';
+import { BIRD_FRAMES, CHIMNEY, FIRST_BACK_HOUSE, FX, LAMP_FRAME, MAP, POLICE_LIGHTS_OFF, SANTA, SLEIGH, SNOWMAN, TIMER_FRAMES } from '../assets';
 import { centreOf } from '../logic/buildings';
 import { Game, type AlertReason, type GameEvent } from '../logic/game';
 import { parseMap, type TiledMap, type WorldMap } from '../logic/mapLoader';
@@ -7,7 +7,7 @@ import type { Building } from '../logic/types';
 import { sound } from '../sound';
 import type { HudScene } from './HudScene';
 
-const DEPTH = { ground: 0, landmarks: 5, buildings: 10, cars: 20, trees: 30, glow: 40, markers: 50, shadow: 60, santa: 70, fx: 80 };
+const DEPTH = { ground: 0, landmarks: 5, buildings: 10, cars: 20, trees: 30, glow: 40, markers: 50, birds: 55, shadow: 60, santa: 70, fx: 80 };
 
 interface BuildingView {
   body: Phaser.GameObjects.Image;
@@ -31,6 +31,7 @@ export class GameScene extends Phaser.Scene {
   private props!: Phaser.Tilemaps.TilemapLayer;
   private snowmanViews: Phaser.GameObjects.Image[] = [];
   private snowballViews = new Map<number, { ball: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image }>();
+  private birdViews = new Map<number, { body: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image }>();
   /** When each snowman last let go, to hold the throwing pose for a moment. */
   private thrownAt: number[] = [];
   private sleigh!: Phaser.GameObjects.Sprite;
@@ -49,6 +50,7 @@ export class GameScene extends Phaser.Scene {
     this.buildingViews.clear();
     this.carViews = [];
     this.snowballViews.clear();
+    this.birdViews.clear();
     this.actionPressed = false;
     this.world = parseMap(this.cache.tilemap.get(MAP).data as TiledMap);
     this.model = new Game(this.world, Math.random);
@@ -84,6 +86,7 @@ export class GameScene extends Phaser.Scene {
     this.drawSanta(dt);
     this.drawCars(dt);
     this.drawSnowmen();
+    this.drawBirds();
     this.drawTimers();
     this.drawReticle();
   }
@@ -243,6 +246,38 @@ export class GameScene extends Phaser.Scene {
       const height = Phaser.Math.Linear(20, 6, progress) + 46 * Math.sin(Math.PI * progress);
       view.shadow.setPosition(x, y).setScale(0.75, 0.45);
       view.ball.setPosition(x, y - height);
+    }
+  }
+
+  private drawBirds(): void {
+    const { birds } = this.model.birds;
+    const life = this.model.config.birdFlightMs;
+    for (const bird of birds) {
+      if (bird.ageMs <= 0) continue;
+      let view = this.birdViews.get(bird.id);
+      if (!view) {
+        view = {
+          shadow: this.add.image(0, 0, 'birds', bird.colour * BIRD_FRAMES + 1).setTint(0x1b2140).setDepth(DEPTH.birds - 1),
+          body: this.add.sprite(0, 0, 'birds').setDepth(DEPTH.birds).play({ key: `flap${bird.colour}`, startFrame: bird.id % 2 }),
+        };
+        this.birdViews.set(bird.id, view);
+      }
+      const { body, shadow } = view;
+      const left = Math.cos(bird.heading) < 0;
+      const alpha = Math.min(1, bird.ageMs / 150, (life - bird.ageMs) / 900);
+      const height = Math.min(1, bird.ageMs / 1500);
+      const bob = 5 * Math.sin(bird.ageMs / 170 + bird.id);
+      // The sprite is a side view, so it tilts with its climb instead of turning all the way round.
+      const tilt = Math.sin(bird.heading) * 0.55 * (left ? -1 : 1);
+      body.setPosition(bird.x, bird.y + bob).setFlipX(left).setRotation(tilt).setAlpha(alpha);
+      shadow.setPosition(bird.x + 14 + 20 * height, bird.y + 20 + 55 * height).setFlipX(left).setRotation(tilt).setScale(0.85, 0.6).setAlpha(alpha * 0.3 * height);
+    }
+    const flying = new Set(birds.map((bird) => bird.id));
+    for (const [id, { body, shadow }] of this.birdViews) {
+      if (flying.has(id)) continue;
+      body.destroy();
+      shadow.destroy();
+      this.birdViews.delete(id);
     }
   }
 

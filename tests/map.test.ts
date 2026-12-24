@@ -132,6 +132,13 @@ describe('santas-run.json', () => {
     }
   });
 
+  it('has one Christmas tree for birds in every town', () => {
+    expect(world.christmasTrees).toHaveLength(4);
+    for (const t of world.towns) {
+      expect(world.christmasTrees.filter((p) => p.x > t.x && p.x < t.x + t.width && p.y > t.y && p.y < t.y + t.height)).toHaveLength(1);
+    }
+  });
+
   it('has a snowman within throwing range of the street in every town', () => {
     for (const t of world.towns) {
       const near = world.snowmen.filter((s) => {

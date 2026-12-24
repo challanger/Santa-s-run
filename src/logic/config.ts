@@ -45,6 +45,14 @@ export interface GameConfig {
   snowballFlightMs: number;
   /** A snowball landing this close to a car hits it. */
   snowballHitRadius: number;
+  /** Birds leave each Christmas tree at random, between these two waits. */
+  birdWaitMinMs: number;
+  birdWaitMaxMs: number;
+  /** Most birds that leave a tree together. */
+  birdFlockMax: number;
+  birdSpeed: number;
+  /** How long a bird flies before it is out of sight. */
+  birdFlightMs: number;
   /** If no car can reach a caught Santa (a broken map, say), the arrest happens anyway. */
   arrestFallbackMs: number;
 }
@@ -79,5 +87,10 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = {
   snowmanRestMs: 1500,
   snowballFlightMs: 500,
   snowballHitRadius: 45,
+  birdWaitMinMs: 2500,
+  birdWaitMaxMs: 9000,
+  birdFlockMax: 4,
+  birdSpeed: 190,
+  birdFlightMs: 6000,
   arrestFallbackMs: 12000,
 };

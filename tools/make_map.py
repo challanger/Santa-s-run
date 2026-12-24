@@ -41,7 +41,7 @@ tilesets = [
     tileset("trees", 201, "trees", 128, 128, 4, 4, 512, 128),
     tileset("houses", 301, "houses", 128, 128, 6, 12, 768, 256, ["house"] * 12),
     tileset("civic", 401, "civic", 192, 192, 9, 9, 1728, 192, CIVIC),
-    tileset("landmarks", 501, "landmarks", 256, 256, 4, 4, 1024, 256, ["landmark"] * 4),
+    tileset("landmarks", 501, "landmarks", 256, 256, 4, 4, 1024, 256, ["christmas_tree"] + ["landmark"] * 3),
 ]
 
 ground = [[1 + (rnd.choice(SNOW) if rnd.random() < .3 else 0) for _ in range(W)] for _ in range(H)]

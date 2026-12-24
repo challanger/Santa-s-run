@@ -286,6 +286,23 @@ def sheet_snowmen():
     sheet("snowball", [snowball(i) for i in range(4)])
 
 
+def bird(body, belly, wing, flap):
+    """A little bird flying right. flap is -1 (wings up), 0 or 1 (wings down)."""
+    a = Art(40, 40)
+    a.poly([(12, 21), (2, 17), (4, 22), (2, 26)], wing, INK, 1)
+    a.oval(18, 21, 9, 6.5, body, INK, 1.3); a.oval(19, 23.5, 6.5, 3.4, belly)
+    a.oval(27, 17, 5.6, 5.4, body, INK, 1.3); a.poly([(31.5, 15.5), (37, 17.5), (31.5, 19.5)], "#ffb13d", INK, .8)
+    a.oval(28.6, 16, 1.2, 1.2, INK)
+    tip = {-1: (10, 4), 0: (6, 15), 1: (11, 35)}[flap]
+    a.poly([(22, 19), (13, 20), tip, (tip[0] + 6, tip[1] + (2 if flap < 0 else -1))], wing, INK, 1.2)
+    return a.out()
+
+
+def sheet_birds():
+    kinds = (("#d8434f", "#f2b6a6", "#a52b3c"), ("#4a8fdc", "#e4eefc", "#2f66ac"), ("#f0b93e", "#fff0c2", "#c4862a"))
+    sheet("birds", [bird(*k, f) for k in kinds for f in (-1, 0, 1)], 3)
+
+
 def pine(tone, h, w, lean=0):
     a = Art(128, 128)
     a.oval(72, 116, w * .62, 9, INK, a=90)
@@ -706,5 +723,5 @@ def bitmap_font():
 
 
 if __name__ == "__main__":
-    for fn in (sheet_tiles, sheet_props, sheet_snowmen, sheet_trees, sheet_buildings, sheet_actors, sheet_fx, sheet_ui, bitmap_font):
+    for fn in (sheet_tiles, sheet_props, sheet_snowmen, sheet_birds, sheet_trees, sheet_buildings, sheet_actors, sheet_fx, sheet_ui, bitmap_font):
         fn()
