@@ -22,7 +22,7 @@ GitHub Actions runs the type check and the unit tests on every push (`.github/wo
 | A house without decorations, a school, a church or a business | The alarm rings, and its lights and those of the buildings directly beside it come on. Stay over 4 seconds and police race over. Once he leaves, the lights go out after 9 seconds. |
 | Any building with its lights on | He is caught. Police race to him and the game is lost. |
 
-Police cars patrol the streets near their marker with their lights off until they are called. They do not notice Santa on patrol.
+Police cars patrol the streets near their marker with their lights off until they are called. They do not notice Santa on patrol. Snowmen throw snowballs at any police car that passes; the police ignore them.
 
 Staying in one place for 8 seconds starts a police search of the nearby streets. After 7 more seconds they find him. Moving on calls them off. Deliver to every decorated house to win. Each game decorates a new random 60 to 80% of the houses in each town.
 
@@ -34,7 +34,7 @@ Open `public/assets/maps/santas-run.json` in [Tiled](https://www.mapeditor.org),
 
 | Layer | Contents |
 | --- | --- |
-| `ground`, `props`, `trees` | Scenery only |
+| `ground`, `props`, `trees` | Scenery. Snowmen placed in `props` throw snowballs at passing police cars. |
 | `roads` | Any tile here is a road that police can drive on. Use the "Roads" terrain brush. |
 | `buildings` | Tile objects. Drop one in from the `houses` or `civic` tileset with Insert Tile; the tile already knows whether it is a house, school, church or business. The second row of `houses` faces up the screen, for the street above. |
 | `landmarks` | Town trees, fountains, ponds, gazebos |

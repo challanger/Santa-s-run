@@ -36,6 +36,15 @@ export interface GameConfig {
   patrolRadiusTiles: number;
   carsPerRaid: number;
   carsPerSearch: number;
+  /** How close a police car must come before a snowman throws at it. */
+  snowmanRange: number;
+  /** Time between raising the arm and letting go. */
+  snowmanWindUpMs: number;
+  /** Rest between two throws. */
+  snowmanRestMs: number;
+  snowballFlightMs: number;
+  /** A snowball landing this close to a car hits it. */
+  snowballHitRadius: number;
   /** If no car can reach a caught Santa (a broken map, say), the arrest happens anyway. */
   arrestFallbackMs: number;
 }
@@ -65,5 +74,10 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = {
   patrolRadiusTiles: 12,
   carsPerRaid: 3,
   carsPerSearch: 3,
+  snowmanRange: 280,
+  snowmanWindUpMs: 350,
+  snowmanRestMs: 1500,
+  snowballFlightMs: 500,
+  snowballHitRadius: 45,
   arrestFallbackMs: 12000,
 };

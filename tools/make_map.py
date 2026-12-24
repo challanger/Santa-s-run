@@ -27,7 +27,7 @@ def tileset(name, first, image, tw, th, cols, count, iw, ih, tiles=None, margin=
     ts = dict(firstgid=first, name=name, image=f"../sprites/{image}.png", tilewidth=tw, tileheight=th, columns=cols,
               tilecount=count, imagewidth=iw, imageheight=ih, margin=margin, spacing=spacing, **extra)
     if tiles:
-        ts["tiles"] = [{"id": i, "type": t} for i, t in enumerate(tiles)]
+        ts["tiles"] = [{"id": i, "type": t} for i, t in enumerate(tiles) if t]
     return ts
 
 
@@ -37,7 +37,7 @@ wang = [{"name": "Roads", "type": "edge", "tile": 13, "colors": [{"color": "#3b4
 CIVIC = ["school"] * 2 + ["church"] * 2 + ["business"] * 5
 tilesets = [
     tileset("tiles", 1, "tiles", 64, 64, 8, 32, 528, 264, margin=1, spacing=2, wangsets=wang),
-    tileset("props", 101, "props", 64, 64, 6, 6, 384, 64),
+    tileset("props", 101, "props", 64, 64, 6, 6, 384, 64, ["", "", "snowman"]),
     tileset("trees", 201, "trees", 128, 128, 4, 4, 512, 128),
     tileset("houses", 301, "houses", 128, 128, 6, 12, 768, 256, ["house"] * 12),
     tileset("civic", 401, "civic", 192, 192, 9, 9, 1728, 192, CIVIC),

@@ -243,6 +243,49 @@ def sheet_props():
     sheet("props", fr, None, 0, 0)
 
 
+def snowman(pose):
+    """The snowman prop with stick arms. Faces right; the game mirrors it to throw left."""
+    a = Art(64, 64)
+    lean = {"windup": -2, "throw": 3}.get(pose, 0)
+    stick = "#6e4a3a"
+    a.oval(36, 54, 20, 6, INK, a=70)
+    a.line([(20, 40), (9, 34 if pose != "wave" else 27), (5, 36 if pose != "wave" else 22)], stick, 3)
+    a.oval(32, 44, 16, 14, "#e9f1ff", "#5f73a6", 1.5); a.oval(32 + lean, 24, 11, 11, "#f5f9ff", "#5f73a6", 1.5)
+    hand = {"windup": (45, 9), "throw": (59, 33)}.get(pose, (56, 33))
+    elbow = {"windup": (52, 26), "throw": (50, 34)}.get(pose, (51, 37))
+    a.line([(43, 40), elbow, hand], stick, 3)
+    if pose != "windup":
+        x, y = hand
+        a.line([(x - 1, y), (x + 3, y - 4)], stick, 2); a.line([(x - 1, y), (x + 3, y + 3)], stick, 2)
+    else:
+        a.oval(hand[0], hand[1] - 2, 6, 6, "#ffffff", "#5f73a6", 1.5)
+    n = lean
+    a.rect(21 + n, 30, 22, 6, "#d63f4c", 3); a.rect(37 + n, 33, 6, 12, "#d63f4c", 2); a.rect(23 + n, 5, 18, 10, "#23294b", 2); a.rect(18 + n, 13, 28, 4, "#23294b", 2)
+    a.oval(28 + n, 22, 1.6, 1.6, INK); a.oval(36 + n, 22, 1.6, 1.6, INK); a.poly([(32 + n, 24), (43 + n, 27), (32 + n, 28)], "#ff9440")
+    if pose == "throw": a.oval(31 + n, 30, 2.6, 1.8, INK)
+    return a.out()
+
+
+def snowball(stage):
+    """Stage 0 is the ball; 1 to 3 are the splat growing and falling apart."""
+    a = Art(48, 48)
+    if stage == 0:
+        a.oval(24, 24, 9, 9, "#ffffff", "#5f73a6", 1.8); a.oval(21, 21, 4, 3, "#dfe9ff")
+        return a.out()
+    r = random.Random(5)
+    if stage < 3: a.oval(24, 24, 12 - stage * 2, 10 - stage * 2, "#ffffff", "#8ea3d2", 1.2)
+    for i in range(9):
+        t = i * math.tau / 9 + r.random() * .4
+        d, s_ = 7 + stage * 4 + r.random() * 2, 4.6 - stage * .9 + r.random()
+        a.oval(24 + math.cos(t) * d, 24 + math.sin(t) * d * .85, s_, s_, "#ffffff", "#8ea3d2", 1)
+    return a.out()
+
+
+def sheet_snowmen():
+    sheet("snowman", [snowman(p) for p in ("still", "wave", "windup", "throw")])
+    sheet("snowball", [snowball(i) for i in range(4)])
+
+
 def pine(tone, h, w, lean=0):
     a = Art(128, 128)
     a.oval(72, 116, w * .62, 9, INK, a=90)
@@ -663,5 +706,5 @@ def bitmap_font():
 
 
 if __name__ == "__main__":
-    for fn in (sheet_tiles, sheet_props, sheet_trees, sheet_buildings, sheet_actors, sheet_fx, sheet_ui, bitmap_font):
+    for fn in (sheet_tiles, sheet_props, sheet_snowmen, sheet_trees, sheet_buildings, sheet_actors, sheet_fx, sheet_ui, bitmap_font):
         fn()

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { centreOf } from '../src/logic/buildings';
+import { DEFAULT_CONFIG } from '../src/logic/config';
 import { Game } from '../src/logic/game';
 import { parseMap, type TiledMap, type TiledObject } from '../src/logic/mapLoader';
 import { createRng } from '../src/logic/random';
@@ -35,8 +36,16 @@ describe('parseMap', () => {
     expect(world.santaStart).toEqual({ x: 5, y: 6 });
     expect(world.policeStarts).toEqual([{ x: 32, y: 160 }]);
     expect(world.landmarks).toHaveLength(1);
+    expect(world.snowmen).toEqual([]);
     expect(world.roads.isRoad({ col: 0, row: 2 })).toBe(true);
     expect(world.roads.isRoad({ col: 0, row: 0 })).toBe(false);
+  });
+
+  it('finds snowmen by their tile class in the props layer', () => {
+    const map = smallMap();
+    map.tilesets.push({ firstgid: 20, name: 'props', tiles: [{ id: 2, type: 'snowman' }] });
+    map.layers.push({ name: 'props', type: 'tilelayer', data: [0, 0, 0, 0, 0, 22, 21, 0, 0, 0, 0, 0] });
+    expect(parseMap(map).snowmen).toEqual([{ x: 96, y: 96 }]);
   });
 
   it('lets an object override the class, and ignores flip flags', () => {
@@ -120,6 +129,16 @@ describe('santas-run.json', () => {
         const street = world.roads.centreOf(world.roads.nearestRoad(centreOf(b))!);
         expect(street.y < b.y).toBe(up.includes(b));
       }
+    }
+  });
+
+  it('has a snowman within throwing range of the street in every town', () => {
+    for (const t of world.towns) {
+      const near = world.snowmen.filter((s) => {
+        const kerb = world.roads.centreOf(world.roads.nearestRoad(s)!);
+        return s.x > t.x && s.x < t.x + t.width && s.y > t.y && s.y < t.y + t.height && Math.hypot(kerb.x - s.x, kerb.y - s.y) < DEFAULT_CONFIG.snowmanRange;
+      });
+      expect(near.length).toBeGreaterThanOrEqual(1);
     }
   });
 

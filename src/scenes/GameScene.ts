@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHIMNEY, FIRST_BACK_HOUSE, FX, LAMP_FRAME, MAP, POLICE_LIGHTS_OFF, SANTA, SLEIGH, TIMER_FRAMES } from '../assets';
+import { CHIMNEY, FIRST_BACK_HOUSE, FX, LAMP_FRAME, MAP, POLICE_LIGHTS_OFF, SANTA, SLEIGH, SNOWMAN, TIMER_FRAMES } from '../assets';
 import { centreOf } from '../logic/buildings';
 import { Game, type AlertReason, type GameEvent } from '../logic/game';
 import { parseMap, type TiledMap, type WorldMap } from '../logic/mapLoader';
@@ -28,6 +28,11 @@ export class GameScene extends Phaser.Scene {
   private hud!: HudScene;
   private buildingViews = new Map<number, BuildingView>();
   private carViews: CarView[] = [];
+  private props!: Phaser.Tilemaps.TilemapLayer;
+  private snowmanViews: Phaser.GameObjects.Image[] = [];
+  private snowballViews = new Map<number, { ball: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image }>();
+  /** When each snowman last let go, to hold the throwing pose for a moment. */
+  private thrownAt: number[] = [];
   private sleigh!: Phaser.GameObjects.Sprite;
   private shadow!: Phaser.GameObjects.Image;
   private reticle!: Phaser.GameObjects.Image;
@@ -43,6 +48,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     this.buildingViews.clear();
     this.carViews = [];
+    this.snowballViews.clear();
     this.actionPressed = false;
     this.world = parseMap(this.cache.tilemap.get(MAP).data as TiledMap);
     this.model = new Game(this.world, Math.random);
@@ -50,6 +56,7 @@ export class GameScene extends Phaser.Scene {
     this.drawMap();
     this.model.buildings.forEach((b) => this.addBuilding(b));
     this.model.police.cars.forEach(() => this.addCar());
+    this.addSnowmen();
     this.addSanta();
     this.bindKeys();
 
@@ -76,6 +83,7 @@ export class GameScene extends Phaser.Scene {
     for (const event of this.model.drainEvents()) this.react(event);
     this.drawSanta(dt);
     this.drawCars(dt);
+    this.drawSnowmen();
     this.drawTimers();
     this.drawReticle();
   }
@@ -115,9 +123,10 @@ export class GameScene extends Phaser.Scene {
     const sets = ['tiles', 'props', 'trees'].map((name) => map.addTilesetImage(name, name)!);
     map.createLayer('ground', sets)!.setDepth(DEPTH.ground);
     map.createLayer('roads', sets)!.setDepth(DEPTH.ground + 1);
-    const props = map.createLayer('props', sets)!.setDepth(DEPTH.landmarks + 1);
+    this.props = map.createLayer('props', sets) as Phaser.Tilemaps.TilemapLayer;
+    this.props.setDepth(DEPTH.landmarks + 1);
     const lamp = map.getTileset('props')!.firstgid + LAMP_FRAME;
-    props.forEachTile((tile) => {
+    this.props.forEachTile((tile) => {
       if (tile.index !== lamp) return;
       this.add.image(tile.getCenterX(), tile.pixelY + 18, 'glow').setScale(1.5).setTint(0xffd98a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.32).setDepth(DEPTH.glow);
     });
@@ -144,6 +153,16 @@ export class GameScene extends Phaser.Scene {
   private addCar(): void {
     const light = (tint: number) => this.add.image(0, 0, 'glow').setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.glow).setScale(1.7).setVisible(false);
     this.carViews.push({ body: this.add.sprite(0, 0, 'police').setDepth(DEPTH.cars).setScale(0.72), red: light(0xff3040), blue: light(0x3d7bff) });
+  }
+
+  /** Swaps each snowman tile for a sprite that can move. */
+  private addSnowmen(): void {
+    this.thrownAt = this.model.snowmen.snowmen.map(() => -Infinity);
+    this.snowmanViews = this.model.snowmen.snowmen.map(({ x, y }) => {
+      const half = this.world.tileSize / 2;
+      this.props.removeTileAtWorldXY(x, y);
+      return this.add.image(x, y + half, 'snowman', SNOWMAN.still).setOrigin(0.5, 1).setDepth(DEPTH.landmarks + 1);
+    });
   }
 
   private addSanta(): void {
@@ -198,6 +217,48 @@ export class GameScene extends Phaser.Scene {
       blue.setVisible(alert).setPosition(car.x - sx, car.y + sy).setAlpha(blink > 0 ? 0.15 : 0.9);
     });
     sound.setSiren(sirens && this.model.status === 'playing');
+  }
+
+  private drawSnowmen(): void {
+    const now = this.time.now;
+    this.model.snowmen.snowmen.forEach((snowman, i) => {
+      const view = this.snowmanViews[i];
+      const justThrew = now - this.thrownAt[i] < 260;
+      const waving = Math.sin(now / 420 + i * 2) > 0.55;
+      view.setFlipX(snowman.facing < 0);
+      view.setFrame(justThrew ? SNOWMAN.throw : snowman.pose === 'windingUp' ? SNOWMAN.windUp : waving ? SNOWMAN.wave : SNOWMAN.still);
+      view.setScale(1, snowman.pose === 'windingUp' ? 0.94 : 1 + 0.025 * Math.sin(now / 300 + i));
+    });
+    for (const { id, from, to, progress } of this.model.snowmen.snowballs) {
+      let view = this.snowballViews.get(id);
+      if (!view) {
+        view = {
+          shadow: this.add.image(0, 0, 'snowball', 0).setTint(0x1b2140).setAlpha(0.3).setDepth(DEPTH.cars + 1),
+          ball: this.add.image(0, 0, 'snowball', 0).setDepth(DEPTH.markers - 1),
+        };
+        this.snowballViews.set(id, view);
+      }
+      const x = Phaser.Math.Linear(from.x, to.x, progress);
+      const y = Phaser.Math.Linear(from.y, to.y, progress);
+      const height = Phaser.Math.Linear(20, 6, progress) + 46 * Math.sin(Math.PI * progress);
+      view.shadow.setPosition(x, y).setScale(0.75, 0.45);
+      view.ball.setPosition(x, y - height);
+    }
+  }
+
+  private splat(ballId: number, at: { x: number; y: number }, carId: number | null): void {
+    const view = this.snowballViews.get(ballId);
+    view?.ball.destroy();
+    view?.shadow.destroy();
+    this.snowballViews.delete(ballId);
+    const splat = this.add.sprite(at.x, at.y, 'snowball', 1).setDepth(DEPTH.cars + 2).play('splat');
+    // Snow on a car rides along with it.
+    const car = carId === null ? undefined : this.model.police.cars.find((c) => c.id === carId);
+    const offset = car && { x: at.x - car.x, y: at.y - car.y };
+    const follow = () => car && offset && splat.setPosition(car.x + offset.x, car.y + offset.y);
+    this.events.on('update', follow);
+    splat.once('animationcomplete', () => splat.destroy());
+    splat.once('destroy', () => this.events.off('update', follow)); // also when the game restarts
   }
 
   private drawTimers(): void {
@@ -266,6 +327,12 @@ export class GameScene extends Phaser.Scene {
       case 'won':
         sound.won();
         this.time.delayedCall(1300, () => this.hud.showEnd(true));
+        break;
+      case 'snowballThrown':
+        this.thrownAt[event.snowman] = this.time.now;
+        break;
+      case 'snowballLanded':
+        this.splat(event.ballId, event.at, event.carId);
         break;
       case 'policeCalledOff':
         break;

@@ -5,6 +5,7 @@ import type { WorldMap } from './mapLoader';
 import { PoliceForce } from './police';
 import type { Rng } from './random';
 import { createSanta, flySanta, type Santa } from './santa';
+import { SnowmanCrew, type SnowmanEvent } from './snowmen';
 import type { Building, Point } from './types';
 
 export interface GameInput {
@@ -27,7 +28,8 @@ export type GameEvent =
   | { type: 'policeRacing'; reason: AlertReason }
   | { type: 'policeCalledOff' }
   | { type: 'arrested'; reason: AlertReason }
-  | { type: 'won' };
+  | { type: 'won' }
+  | SnowmanEvent;
 
 export type GameStatus = 'playing' | 'won' | 'lost';
 
@@ -40,6 +42,7 @@ export class Game {
   readonly buildings: Building[];
   readonly santa: Santa;
   readonly police: PoliceForce;
+  readonly snowmen: SnowmanCrew;
   readonly loiter: LoiterWatch;
   readonly config: GameConfig;
   /** Set while police race to Santa. */
@@ -66,6 +69,7 @@ export class Game {
     this.byId = new Map(this.buildings.map((b) => [b.id, b]));
     this.santa = createSanta(map.santaStart);
     this.police = new PoliceForce(map.roads, map.policeStarts, this.config, rng);
+    this.snowmen = new SnowmanCrew(map.snowmen, this.config);
     this.loiter = new LoiterWatch(map.santaStart, this.config);
   }
 
@@ -102,7 +106,7 @@ export class Game {
     // Nothing threatens Santa until the player first touches the controls.
     this.started ||= steering || input.action;
     if (!this.started) {
-      this.police.update(dtMs); // patrols are already out
+      this.updateStreets(dtMs); // patrols are already out
       return;
     }
 
@@ -112,8 +116,13 @@ export class Game {
     this.updateLights(dtMs);
     if (this.status !== 'playing') return;
     this.updateThreats(dtMs);
-    this.police.update(dtMs);
+    this.updateStreets(dtMs);
     this.checkArrest(dtMs);
+  }
+
+  private updateStreets(dtMs: number): void {
+    this.police.update(dtMs);
+    this.events.push(...this.snowmen.update(dtMs, this.police.cars));
   }
 
   private updateSanta(dtMs: number, input: GameInput, steering: boolean): void {

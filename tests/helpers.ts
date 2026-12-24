@@ -31,6 +31,7 @@ export function street(): WorldMap {
     landmarks: [],
     santaStart: { x: 1800, y: 600 },
     policeStarts: [{ x: 39 * TILE, y: 3.5 * TILE }],
+    snowmen: [],
   };
 }
 

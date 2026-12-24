@@ -49,6 +49,8 @@ export interface WorldMap {
   landmarks: Landmark[];
   santaStart: Point;
   policeStarts: Point[];
+  /** Where the snowmen stand, from the "props" layer. */
+  snowmen: Point[];
 }
 
 const BUILDING_KINDS: readonly string[] = ['house', 'school', 'church', 'business'];
@@ -86,6 +88,7 @@ export function parseMap(map: TiledMap): WorldMap {
     landmarks: objects(map, 'landmarks').map((object) => ({ name: object.name, ...tileObject(map, object) })),
     santaStart: { x: start.x, y: start.y },
     policeStarts,
+    snowmen: propsOfClass(map, 'snowman'),
   };
 }
 
@@ -97,6 +100,16 @@ function layer(map: TiledMap, name: string, type: string): TiledLayer {
 
 function objects(map: TiledMap, name: string): TiledObject[] {
   return layer(map, name, 'objectgroup').objects ?? [];
+}
+
+/** The middle of every tile of one class in the "props" layer, which is optional. */
+function propsOfClass(map: TiledMap, wanted: string): Point[] {
+  const data = map.layers.find((candidate) => candidate.name === 'props')?.data;
+  if (!Array.isArray(data)) return [];
+  const gids = new Set(map.tilesets.flatMap((set) => (set.tiles ?? []).filter((tile) => classOf(tile) === wanted).map((tile) => set.firstgid + tile.id)));
+  return data.flatMap((gid, i) =>
+    gids.has(gid & GID_MASK) ? [{ x: ((i % map.width) + 0.5) * map.tilewidth, y: (Math.floor(i / map.width) + 0.5) * map.tileheight }] : [],
+  );
 }
 
 function classOf(item: { type?: string; class?: string } | undefined): string {
