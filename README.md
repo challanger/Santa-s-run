@@ -6,8 +6,11 @@ A top-down stealth game built with Phaser 4 and TypeScript. Fly Santa's sleigh o
 npm install
 npm run dev        # play at http://localhost:5173
 npm test           # Jest unit tests
+npm run typecheck  # TypeScript only
 npm run build      # static site in dist/
 ```
+
+GitHub Actions runs the type check and the unit tests on every push (`.github/workflows/checks.yml`).
 
 **Controls:** WASD or arrows to fly, Space to land and take off, M for sound. On a phone, drag anywhere to steer and tap the round button.
 
