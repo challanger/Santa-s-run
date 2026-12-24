@@ -61,7 +61,7 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = {
 
   policeRaceSpeed: 720,
   policeSearchSpeed: 300,
-  policePatrolSpeed: 150,
+  policePatrolSpeed: 80,
   patrolRadiusTiles: 12,
   carsPerRaid: 3,
   carsPerSearch: 3,
