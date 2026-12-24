@@ -101,7 +101,10 @@ export class Game {
     const steering = Math.hypot(input.steer.x, input.steer.y) > 0.2;
     // Nothing threatens Santa until the player first touches the controls.
     this.started ||= steering || input.action;
-    if (!this.started) return;
+    if (!this.started) {
+      this.police.update(dtMs); // patrols are already out
+      return;
+    }
 
     this.playedMs += dtMs;
     this.santa.modeMs += dtMs;

@@ -30,7 +30,10 @@ export interface GameConfig {
 
   policeRaceSpeed: number;
   policeSearchSpeed: number;
-  policeReturnSpeed: number;
+  /** Everyday driving, also on the way home after a chase. */
+  policePatrolSpeed: number;
+  /** How far from its marker on the map a patrolling car roams, in tiles. */
+  patrolRadiusTiles: number;
   carsPerRaid: number;
   carsPerSearch: number;
   /** If no car can reach a caught Santa (a broken map, say), the arrest happens anyway. */
@@ -58,7 +61,8 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = {
 
   policeRaceSpeed: 720,
   policeSearchSpeed: 300,
-  policeReturnSpeed: 260,
+  policePatrolSpeed: 150,
+  patrolRadiusTiles: 12,
   carsPerRaid: 3,
   carsPerSearch: 3,
   arrestFallbackMs: 12000,

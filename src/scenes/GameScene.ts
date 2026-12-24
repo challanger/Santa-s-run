@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHIMNEY, FX, LAMP_FRAME, MAP, SANTA, SLEIGH, TIMER_FRAMES } from '../assets';
+import { CHIMNEY, FIRST_BACK_HOUSE, FX, LAMP_FRAME, MAP, POLICE_LIGHTS_OFF, SANTA, SLEIGH, TIMER_FRAMES } from '../assets';
 import { centreOf } from '../logic/buildings';
 import { Game, type AlertReason, type GameEvent } from '../logic/game';
 import { parseMap, type TiledMap, type WorldMap } from '../logic/mapLoader';
@@ -131,10 +131,11 @@ export class GameScene extends Phaser.Scene {
   private addBuilding(b: Building): void {
     const c = centreOf(b);
     const body = this.add.image(b.x, b.y, b.tileset, b.frame).setOrigin(0).setDisplaySize(b.width, b.height).setDepth(DEPTH.buildings);
+    const facesUp = b.kind === 'house' && b.frame >= FIRST_BACK_HOUSE;
     if (b.decorated) {
-      this.add.sprite(b.x, b.y, 'house_decor').setOrigin(0).setDisplaySize(b.width, b.height).setDepth(DEPTH.buildings + 1).play({ key: 'twinkle', startFrame: b.id % 2 });
+      this.add.sprite(b.x, b.y, 'house_decor').setOrigin(0).setDisplaySize(b.width, b.height).setDepth(DEPTH.buildings + 1).play({ key: facesUp ? 'twinkle_back' : 'twinkle', startFrame: b.id % 2 });
     }
-    const glow = this.add.image(c.x, c.y + b.height * 0.22, 'glow').setDisplaySize(b.width * 2.3, b.height * 1.9);
+    const glow = this.add.image(c.x, c.y + b.height * (facesUp ? 0 : 0.22), 'glow').setDisplaySize(b.width * 2.3, b.height * 1.9);
     glow.setDepth(DEPTH.glow).setTint(0xffb648).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
     const timer = this.add.image(c.x, b.y - 14, 'timer', 0).setDepth(DEPTH.markers).setVisible(false);
     this.buildingViews.set(b.id, { body, glow, timer });
@@ -189,7 +190,7 @@ export class GameScene extends Phaser.Scene {
       const alert = car.mode === 'racing' || car.mode === 'searching';
       sirens ||= car.mode === 'racing';
       if (alert) body.play('siren', true);
-      else body.stop().setFrame(0);
+      else body.stop().setFrame(POLICE_LIGHTS_OFF);
       const side = 14;
       const sx = Math.sin(body.rotation) * side;
       const sy = Math.cos(body.rotation) * side;

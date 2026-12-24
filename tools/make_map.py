@@ -39,7 +39,7 @@ tilesets = [
     tileset("tiles", 1, "tiles", 64, 64, 8, 32, 528, 264, margin=1, spacing=2, wangsets=wang),
     tileset("props", 101, "props", 64, 64, 6, 6, 384, 64),
     tileset("trees", 201, "trees", 128, 128, 4, 4, 512, 128),
-    tileset("houses", 301, "houses", 128, 128, 6, 6, 768, 128, ["house"] * 6),
+    tileset("houses", 301, "houses", 128, 128, 6, 12, 768, 256, ["house"] * 12),
     tileset("civic", 401, "civic", 192, 192, 9, 9, 1728, 192, CIVIC),
     tileset("landmarks", 501, "landmarks", 256, 256, 4, 4, 1024, 256, ["landmark"] * 4),
 ]
@@ -67,15 +67,16 @@ def draw_road(points):
                 road[y][x] = True
 
 
-COL, ROW = 11, 6  # block pitch: one road tile plus a 10x5 block
+COL, ROW = 11, 9  # block pitch: one road tile plus a 10x8 block
+BACK = 6  # houses facing up the screen are the second row of the houses sheet
 house_n = civic_n = 0
 
 
-def place(kind, tx, ty_bottom):
+def place(kind, tx, ty_bottom, back=False):
     """Stand a building on the tile row ty_bottom (exclusive). Returns its width in tiles."""
     global house_n, civic_n
     if kind == "H":
-        gid, size = 301 + (house_n * 5 + house_n // 6) % 6, 2
+        gid, size = 301 + (house_n * 5 + house_n // 6) % 6 + (BACK if back else 0), 2
         house_n += 1
     else:
         gid, size = {"S": 401 + civic_n % 2, "C": 403 + civic_n % 2, "B": 405 + civic_n % 5}[kind], 3
@@ -84,35 +85,63 @@ def place(kind, tx, ty_bottom):
     return size
 
 
+def row(x, ty_bottom, kinds, back=False):
+    """A centred row of buildings, one tile apart."""
+    bx = x + (10 - sum(2 if c == "H" else 3 for c in kinds) - len(kinds) + 1) // 2
+    for c in kinds:
+        bx += place(c, bx, ty_bottom, back) + 1
+    return bx - 1
+
+
 def park(x, y, n):
-    for j in range(5):
+    for j in range(8):
         for i in range(10):
-            ground[y + j][x + i] = 1 + rnd.choice(LAWN)
-    for i in range(10):
-        ground[y + 4][x + i] = 1 + PATH
-    for j in range(5):
-        ground[y + j][x + 5] = 1 + PATH
-    obj(landmarks, "Pond" if n % 2 == 0 else "Gazebo", (x + .5) * T, (y + 4) * T, 256, 256, gid=501 + (POND if n % 2 == 0 else GAZEBO))
-    for i, p in ((6, BENCH), (8, SNOWMAN), (4, LAMP)):
-        props[y + 3][x + i] = 101 + p
-    for i in (6, 8):
-        trees[y + 1][x + i] = 201 + rnd.randrange(3)
-    for i in (0, 9):
-        props[y][x + i] = 101 + BUSH
-    props[y + 2][x + 9] = 101 + HEDGE
+            ground[y + j][x + i] = 1 + (PATH if i == 5 or j == 4 else rnd.choice(LAWN))
+    first, second = (POND, GAZEBO) if n % 2 == 0 else (GAZEBO, POND)
+    names = {POND: "Pond", GAZEBO: "Gazebo"}
+    obj(landmarks, names[first], (x + .5) * T, (y + 4) * T, 256, 256, gid=501 + first)
+    if n % 3 == 2:
+        obj(landmarks, names[second], (x + 6) * T, (y + 8) * T, 256, 256, gid=501 + second)
+    else:
+        for i, j in ((6, 6), (8, 7)):
+            trees[y + j][x + i] = 201 + rnd.randrange(3)
+    for i, j in ((6, 2), (8, 1), (1, 7), (3, 6)):
+        trees[y + j][x + i] = 201 + rnd.randrange(3)
+    for i, j, p in ((6, 3, BENCH), (8, 3, SNOWMAN), (4, 3, LAMP), (4, 5, LAMP), (1, 5, BENCH), (0, 0, BUSH), (0, 5, HEDGE), (9, 5, HEDGE)):
+        props[y + j][x + i] = 101 + p
 
 
 def square(x, y):
-    """Two strips tall: 10 x 11 tiles."""
-    for j in range(11):
+    for j in range(8):
         for i in range(10):
-            ground[y + j][x + i] = 1 + (STAR if i in (2, 7) and j in (2, 8) else PLAZA)
-    obj(landmarks, "Town tree", (x + 3) * T, (y + 5.4) * T, 256, 256, gid=501 + BIG_TREE)
-    obj(landmarks, "Fountain", (x + 3) * T, (y + 10) * T, 256, 256, gid=501 + FOUNTAIN)
-    for i, j in ((0, 0), (9, 0), (0, 10), (9, 10), (0, 5), (9, 5)):
+            ground[y + j][x + i] = 1 + (STAR if (i, j) in ((4, 1), (5, 6)) else PLAZA)
+    obj(landmarks, "Town tree", (x + .7) * T, (y + 6) * T, 256, 256, gid=501 + BIG_TREE)
+    obj(landmarks, "Fountain", (x + 5.3) * T, (y + 6) * T, 256, 256, gid=501 + FOUNTAIN)
+    for i, j in ((0, 0), (9, 0), (0, 7), (9, 7)):
         props[y + j][x + i] = 101 + LAMP
-    for i, j, p in ((1, 7, BENCH), (8, 7, BENCH), (1, 3, BENCH), (8, 3, BENCH), (2, 5, GIFTS), (7, 5, GIFTS), (8, 9, SNOWMAN)):
+    for i, j, p in ((2, 7, BENCH), (7, 7, BENCH), (2, 0, BENCH), (7, 0, BENCH), (4, 6, GIFTS), (0, 5, GIFTS), (9, 2, SNOWMAN)):
         props[y + j][x + i] = 101 + p
+
+
+def houses(x, y, block):
+    """Two rows back to back, written "north/south": the north row faces the street above."""
+    north, south = block.split("/")
+    for k in range(10):
+        ground[y][x + k] = ground[y + 7][x + k] = 1 + SIDEWALK
+    row(x, y + 3, north, back=True)
+    end = row(x, y + 7, south)
+    props[y][x + 9] = props[y + 7][x] = 101 + LAMP
+    # back gardens between the rows; big buildings reach up to the fence line
+    if set(south) == {"H"}:
+        for k in range(10):
+            if rnd.random() < .5:
+                props[y + 3][x + k] = 101 + rnd.choice((HEDGE, HEDGE, BUSH))
+    if end < x + 9:
+        props[y + 6][x + 9] = 101 + rnd.choice((SNOWMAN, BUSH, HEDGE))
+    if len(north) < 3:
+        for k in (0, 8):
+            if rnd.random() < .7:
+                trees[y + 2][x + k] = 201 + rnd.randrange(4)
 
 
 def town(name, x0, y0, plan, police):
@@ -130,43 +159,27 @@ def town(name, x0, y0, plan, police):
     for j, strip in enumerate(plan):
         for i, block in enumerate(strip):
             x, y = x0 + i * COL + 1, y0 + j * ROW + 1
-            if block == "q":  # lower half of the square: remove the street between
-                for k in range(10):
-                    road[y - 1][x + k] = False
-            elif block == "Q":
+            if block == "Q":
                 square(x, y)
             elif block == "P":
                 park(x, y, parks)
                 parks += 1
             else:
-                for k in range(10):
-                    ground[y + 4][x + k] = 1 + SIDEWALK
-                widths = [2 if c == "H" else 3 for c in block]
-                bx = x + (10 - sum(widths) - len(block) + 1) // 2
-                for c in block:
-                    bx += place(c, bx, y + 4) + 1
-                # back gardens
-                if all(c == "H" for c in block):
-                    for k in (1, 4, 7):
-                        if rnd.random() < .75:
-                            trees[y + 1][x + k] = 201 + rnd.randrange(4)
-                props[y + 4][x] = 101 + LAMP
-                if bx < x + 10:
-                    props[y + 3][x + 9] = 101 + rnd.choice((SNOWMAN, BUSH, HEDGE))
+                houses(x, y, block)
     for k, (cx, cy) in enumerate(police):
         obj(markers, f"{name} patrol {k + 1}", (x0 + cx * COL + .5) * T, (y0 + cy * ROW + .5) * T, type="police", point=True)
 
 
-town("Frostford", 7, 8, [["HHH", "SH", "HHH"], ["BH", "Q", "CH"], ["BB", "q", "HHH"], ["P", "HHH", "P"]], [(1, 1), (2, 3), (3, 1)])
-town("Hollybrook", 74, 6, [["HHH", "HHH", "P", "SH"], ["BB", "HHH", "Q", "BH"], ["CH", "BH", "q", "BB"], ["HHH", "P", "HHH", "SH"]], [(1, 1), (3, 3), (4, 1)])
-town("Pinewick", 12, 58, [["HHH", "P", "CH"], ["Q", "BH", "HHH"], ["q", "SH", "P"]], [(1, 1), (2, 2)])
-town("Tinselton", 80, 54, [["P", "HHH", "HHH"], ["SH", "Q", "BB"], ["BB", "q", "CH"], ["HHH", "BH", "P"]], [(1, 1), (2, 3), (3, 2)])
+town("Frostford", 7, 8, [["HHH/HHH", "HH/SH", "P"], ["HH/BH", "Q", "HH/CH"], ["P", "HH/HHH", "HH/BB"]], [(1, 1), (2, 2), (3, 1)])
+town("Hollybrook", 74, 6, [["HHH/HHH", "HH/BH", "P", "HH/SH"], ["HH/BB", "Q", "HHH/HHH", "HH/CH"], ["P", "HH/BB", "HH/SH", "P"]], [(1, 1), (3, 2), (4, 1)])
+town("Pinewick", 12, 58, [["HH/HHH", "P", "HH/CH"], ["Q", "HH/SB", "P"]], [(1, 1), (2, 1)])
+town("Tinselton", 80, 54, [["P", "HHH/HHH", "HH/BH"], ["HH/SH", "Q", "HH/BB"], ["HH/BB", "HH/CH", "P"]], [(1, 1), (2, 2), (3, 1)])
 
-for pts in ([(40, 20), (56, 20), (56, 14), (66, 14), (66, 18), (74, 18)],                      # Frostford - Hollybrook
-            [(18, 32), (18, 40), (28, 40), (28, 48), (23, 48), (23, 58)],                      # Frostford - Pinewick
-            [(96, 30), (96, 38), (104, 38), (104, 46), (102, 46), (102, 54)],                  # Hollybrook - Tinselton
-            [(45, 70), (58, 70), (58, 64), (70, 64), (70, 66), (80, 66)],                      # Pinewick - Tinselton
-            [(40, 26), (52, 26), (52, 40), (62, 40), (62, 50), (72, 50), (72, 60), (80, 60)],  # Frostford - Tinselton
+for pts in ([(40, 17), (56, 17), (56, 11), (66, 11), (66, 15), (74, 15)],                      # Frostford - Hollybrook
+            [(18, 35), (18, 42), (28, 42), (28, 50), (23, 50), (23, 58)],                      # Frostford - Pinewick
+            [(96, 33), (96, 40), (104, 40), (104, 47), (102, 47), (102, 54)],                  # Hollybrook - Tinselton
+            [(45, 67), (58, 67), (58, 61), (70, 61), (70, 63), (80, 63)],                      # Pinewick - Tinselton
+            [(40, 26), (52, 26), (52, 40), (62, 40), (62, 50), (72, 50), (72, 54), (80, 54)],  # Frostford - Tinselton
             [(74, 24), (64, 24), (64, 40), (62, 40)], [(52, 40), (45, 40), (45, 58)]):         # the forest crossroads
     draw_road(pts)
 

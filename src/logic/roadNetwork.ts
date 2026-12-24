@@ -59,6 +59,10 @@ export class RoadNetwork {
     return found;
   }
 
+  neighboursOf(cell: Cell): Cell[] {
+    return STEPS.map((step) => ({ col: cell.col + step.col, row: cell.row + step.row })).filter((next) => this.isRoad(next));
+  }
+
   /** Shortest route along the roads, both ends included, or null when they are not connected. */
   findPath(from: Cell, to: Cell): Cell[] | null {
     if (!this.isRoad(from) || !this.isRoad(to)) return null;

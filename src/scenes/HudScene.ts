@@ -119,7 +119,7 @@ export class HudScene extends Phaser.Scene {
       if (b.decorated) dot.setDepth(1);
       this.houseDots.set(b.id, dot);
     }
-    this.carDots = this.model.police.cars.map(() => this.add.image(0, 0, 'dots', DOT.police).setScale(0.55 * u).setDepth(2));
+    this.carDots = this.model.police.cars.map(() => this.add.image(0, 0, 'dots', DOT.patrol).setScale(0.55 * u).setDepth(2));
     this.santaDot = this.add.image(0, 0, 'dots', DOT.santa).setScale(0.68 * u).setDepth(3);
 
     const mute = this.add.image(pad, pad + 70 * u, 'sound', sound.muted ? 1 : 0).setOrigin(0).setScale(0.52 * u).setInteractive({ useHandCursor: true });
@@ -214,7 +214,7 @@ export class HudScene extends Phaser.Scene {
     model.police.cars.forEach((car, i) => {
       const p = this.toMap(car);
       const alert = car.mode === 'racing' || car.mode === 'searching';
-      this.carDots[i].setPosition(p.x, p.y).setAlpha(alert && Math.sin(this.time.now / 80) < 0 ? 0.3 : 1);
+      this.carDots[i].setPosition(p.x, p.y).setFrame(alert ? DOT.police : DOT.patrol).setAlpha(alert && Math.sin(this.time.now / 80) < 0 ? 0.3 : 1);
     });
     const p = this.toMap(model.santa);
     this.santaDot.setPosition(p.x, p.y);

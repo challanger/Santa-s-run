@@ -44,6 +44,10 @@ describe('RoadNetwork', () => {
     expect(roads.findPath({ col: 1, row: 1 }, { col: 0, row: 0 })).toBeNull();
   });
 
+  it('lists the road tiles next to a tile', () => {
+    expect(roads.neighboursOf({ col: 0, row: 0 })).toEqual([{ col: 1, row: 0 }, { col: 0, row: 1 }]);
+  });
+
   it('lists the roads within a radius', () => {
     expect(roads.roadsWithin({ col: 0, row: 0 }, 1)).toEqual([{ col: 0, row: 0 }, { col: 1, row: 0 }, { col: 0, row: 1 }]);
   });

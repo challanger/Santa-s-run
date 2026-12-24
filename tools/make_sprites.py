@@ -357,8 +357,30 @@ def house(roof, wall, door, lit):
     return a.out()
 
 
-def house_decor(phase):
-    """Drawn over any house: light strings on the eaves and ridge, wreath, roof star."""
+def house_back(roof, wall, door, lit):
+    """The same house facing away, up the screen: its porch is at the top and we see the back wall."""
+    a = Art(128, 128)
+    a.rect(16, 34, 112, 90, INK, 8, a=80)
+    # front steps and porch roof, on the far side
+    a.rect(33, 0, 34, 12, "#ffe9ae" if lit else "#a7b0d2", 2, INK, 1.5); a.rect(37, 0, 26, 5, "#c3cbe6" if not lit else "#fff6d6", 1)
+    a.poly([(24, 24), (30, 9), (70, 9), (76, 24)], shade(roof, .1), INK, 2); a.poly([(31, 10), (69, 10), (72, 17), (58, 14), (44, 18), (28, 16)], "#e4ecff")
+    a.rect(12, 74, 104, 46, wall, 3, INK)
+    for y in (94, 104, 112): a.line([(14, y), (114, y)], shade(wall, -.12), 1.2)
+    window(a, 26, 93, 14, 13, lit); window(a, 57, 93, 14, 13, lit); window(a, 88, 93, 14, 13, lit)
+    for i, (x, y) in enumerate(((20, 115), (28, 115), (36, 115), (24, 109), (32, 109))):  # wood pile
+        a.oval(x, y, 4.2, 4.2, "#a8703f", INK, 1); a.oval(x, y, 1.8, 1.8, "#d9a66a")
+    a.rect(6, 22, 116, 64, roof, 6, INK, 2.5)
+    a.rect(8, 24, 112, 28, shade(roof, .14), 5); shingles(a, 8, 24, 112, 60, roof)
+    a.rect(6, 50, 116, 5, shade(roof, -.28))
+    a.poly([(8, 24), (120, 24), (120, 31), (100, 36), (80, 31), (60, 39), (40, 32), (24, 38), (8, 33)], "#e4ecff")
+    a.poly([(8, 84), (8, 72), (28, 78), (52, 84)], "#e4ecff"); a.poly([(120, 84), (120, 74), (100, 79), (78, 84)], "#e4ecff")
+    a.rect(83, 14, 24, 30, "#a4574f", 2, INK); a.line([(84, 30), (106, 30)], "#7f3f3d", 1.5); a.rect(80, 10, 30, 11, "#eef3ff", 4, INK, 1.5)
+    a.oval(95, 15, 8, 3.2, "#262036")
+    return a.out()
+
+
+def house_decor(phase, back=False):
+    """Drawn over any house: light strings on the eaves and ridge, wreath, candy canes by the door."""
     a = Art(128, 128)
 
     def string(x0, x1, y, n, off):
@@ -374,6 +396,11 @@ def house_decor(phase):
         for i in range(3):
             c, on = BULBS[(i + 2) % 5], (i + phase) % 2 == 0
             a.oval(x, 58 + i * 9, 3.8, 3.8, c if on else shade(c, -.45), INK, .8)
+    if back:
+        string(27, 73, 18, 5, 1)
+        for x, f in ((22, -1), (78, 1)):
+            a.line([(x, 20), (x, 8), (x + 3 * f, 5), (x + 6 * f, 8)], "#fff", 4); a.line([(x - 1, 17), (x + 1, 15)], "#ff4d5e", 2); a.line([(x - 1, 11), (x + 1, 9)], "#ff4d5e", 2)
+        return a.out()
     a.oval(64, 100, 7.5, 7.5, "#2f9a5c", "#14472f", 1.2); a.oval(64, 100, 3, 3, "#7a3037"); a.poly([(64, 106), (58, 111), (60, 104)], "#ff4d5e"); a.poly([(64, 106), (70, 111), (68, 104)], "#ff4d5e")
     # candy canes by the door
     for x, f in ((46, 1), (82, -1)):
@@ -448,9 +475,9 @@ def sheet_buildings():
              ("BANK", "#5f6a96", "#3e8bd8", "#cfd6e6"), ("DINER", "#8b4a74", "#f0a63c", "#d9e2ea"),
              ("BOOKS", "#467a6f", "#8a5bb8", "#e9dcc7")]
     for name, lit in (("", False), ("_lit", True)):
-        sheet("houses" + name, [house(*h, lit) for h in hs])
+        sheet("houses" + name, [house(*h, lit) for h in hs] + [house_back(*h, lit) for h in hs], 6)
         sheet("civic" + name, [school("#5a6790", lit), school("#6a7a5c", lit), church("#56608f", lit), church("#8a4f5c", lit)] + [shop(*s, lit) for s in shops])
-    sheet("house_decor", [house_decor(0), house_decor(1)])
+    sheet("house_decor", [house_decor(p, back) for back in (False, True) for p in (0, 1)])
     sheet("landmarks", [big_tree(), fountain(), pond(), gazebo()])
 
 
@@ -505,7 +532,7 @@ def santa_front(pose):
 
 
 def police(phase):
-    """96x56, facing right, seen from above."""
+    """96x56, facing right, seen from above. Phase 0 and 1 flash; 2 has the light bar off."""
     a = Art(96, 56)
     a.rect(8, 11, 84, 40, INK, 12, a=90)
     for x in (18, 64):
@@ -533,7 +560,7 @@ def sheet_actors():
     sh = sleigh(0).getchannel("A").filter(ImageFilter.GaussianBlur(3)).point(lambda v: int(v * .42))
     im = Image.new("RGBA", sh.size, rgba("#101634")); im.putalpha(sh); im.save(OUT / "sleigh_shadow.png")
     sheet("santa", [santa_front("stand"), santa_front("sack"), santa_front("chimney"), santa_front("caught"), officer()])
-    sheet("police", [police(0), police(1)])
+    sheet("police", [police(0), police(1), police(2)])
 
 
 # ------------------------------------------------------------------ effects and markers
@@ -605,6 +632,7 @@ def sheet_ui():
     for w, c in ((0, "#ffd84d"), (1, "#5cf09a"), (2, "#ff4354"), (3, "#7785b5")):  # minimap dots
         a = Art(16, 16); a.oval(8, 8, 6.5, 6.5, c, INK, 1.6); fr.append(a.out())
     a = Art(16, 16); a.oval(8, 8, 7.5, 7.5, "#ffffff", "#e33b4b", 3.4); fr.append(a.out())
+    a = Art(16, 16); a.oval(8, 8, 6.5, 6.5, "#3f7dff", INK, 1.6); fr.append(a.out())  # patrolling police
     sheet("dots", fr)
     a = Art(900, 260)
     f = "mountains-of-christmas-latin-700-normal.woff"

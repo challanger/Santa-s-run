@@ -23,10 +23,15 @@ export const FX = { delivered: 0, bellLeft: 1, bellRight: 2, warning: 3, search:
 export const SANTA = { standing: 0, withSack: 1, inChimney: 2, caught: 3, officer: 4 } as const;
 export const SLEIGH = { firstRun: 0, lastRun: 3, empty: 4 } as const;
 export const BUTTON = { land: 0, takeOff: 1, nothing: 2 } as const;
-export const DOT = { todo: 0, done: 1, police: 2, plain: 3, santa: 4 } as const;
+export const DOT = { todo: 0, done: 1, police: 2, plain: 3, santa: 4, patrol: 5 } as const;
 /** The street lamp in the props sheet, which gets a soft glow. */
 export const LAMP_FRAME = 1;
 export const TIMER_FRAMES = 12;
+
+/** Houses from this frame on face up the screen, so they need the matching decorations. */
+export const FIRST_BACK_HOUSE = 6;
+/** The police car with its light bar off. */
+export const POLICE_LIGHTS_OFF = 2;
 
 export const FONT = 'fredoka';
 export const MAP = 'santas-run';

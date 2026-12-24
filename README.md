@@ -19,6 +19,8 @@ npm run build      # static site in dist/
 | A house without decorations, a school, a church or a business | The alarm rings, and its lights and those of the buildings directly beside it come on. Stay over 4 seconds and police race over. Once he leaves, the lights go out after 9 seconds. |
 | Any building with its lights on | He is caught. Police race to him and the game is lost. |
 
+Police cars patrol the streets near their marker with their lights off until they are called. They do not notice Santa on patrol.
+
 Staying in one place for 8 seconds starts a police search of the nearby streets. After 7 more seconds they find him. Moving on calls them off. Deliver to every decorated house to win. Each game decorates a new random 60 to 80% of the houses in each town.
 
 All the numbers are in `src/logic/config.ts`.
@@ -31,10 +33,10 @@ Open `public/assets/maps/santas-run.json` in [Tiled](https://www.mapeditor.org),
 | --- | --- |
 | `ground`, `props`, `trees` | Scenery only |
 | `roads` | Any tile here is a road that police can drive on. Use the "Roads" terrain brush. |
-| `buildings` | Tile objects. Drop one in from the `houses` or `civic` tileset with Insert Tile; the tile already knows whether it is a house, school, church or business. |
+| `buildings` | Tile objects. Drop one in from the `houses` or `civic` tileset with Insert Tile; the tile already knows whether it is a house, school, church or business. The second row of `houses` faces up the screen, for the street above. |
 | `landmarks` | Town trees, fountains, ponds, gazebos |
 | `towns` | One named rectangle per town. Every building must be inside one. |
-| `markers` | Points of class `santa` (start) and `police` (where patrol cars park) |
+| `markers` | Points of class `santa` (start) and `police` (where each patrol car starts) |
 
 Keep the tilesets embedded, the layer format CSV, and the map finite.
 

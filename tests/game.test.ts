@@ -9,6 +9,7 @@ describe('setup', () => {
     d.wait(60000);
     expect(d.game).toMatchObject({ status: 'playing', playedMs: 0 });
     expect(d.events).toEqual([]);
+    expect(d.game.police.cars[0].mode).toBe('patrolling');
   });
 
   it('gives a clear error for an unknown building', () => {

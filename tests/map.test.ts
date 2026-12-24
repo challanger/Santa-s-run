@@ -109,6 +109,20 @@ describe('santas-run.json', () => {
     }
   });
 
+  it('has houses facing both ways in every town, each fronting its own street', () => {
+    const FIRST_BACK_HOUSE = 6;
+    for (const { name } of world.towns) {
+      const houses = world.buildings.filter((b) => b.town === name && b.kind === 'house');
+      const up = houses.filter((b) => b.frame >= FIRST_BACK_HOUSE);
+      expect(up.length).toBeGreaterThanOrEqual(3);
+      expect(houses.length - up.length).toBeGreaterThanOrEqual(3);
+      for (const b of houses) {
+        const street = world.roads.centreOf(world.roads.nearestRoad(centreOf(b))!);
+        expect(street.y < b.y).toBe(up.includes(b));
+      }
+    }
+  });
+
   it('keeps buildings off the roads and off each other', () => {
     for (const b of world.buildings) {
       for (let x = b.x + 1; x < b.x + b.width; x += 32) {

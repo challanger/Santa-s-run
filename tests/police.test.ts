@@ -26,15 +26,15 @@ function run(police: PoliceForce, ms: number, each: () => void = () => undefined
 }
 
 describe('PoliceForce', () => {
-  it('parks each car on the road nearest its marker', () => {
+  it('starts each car on patrol from the road nearest its marker', () => {
     const police = force([{ x: 5.5 * TILE, y: 1.2 * TILE }]);
-    expect(police.cars[0]).toMatchObject({ mode: 'parked', home: { col: 5, row: 0 } });
+    expect(police.cars[0]).toMatchObject({ mode: 'patrolling', home: { col: 5, row: 0 } });
   });
 
   it('sends the closest cars and leaves the rest', () => {
     const police = force();
     expect(police.raceTo(at(18, 1))).toBe(3);
-    expect(police.cars.map((car) => car.mode)).toEqual(['parked', 'racing', 'racing', 'racing']);
+    expect(police.cars.map((car) => car.mode)).toEqual(['patrolling', 'racing', 'racing', 'racing']);
   });
 
   it('reaches the target in the time the distance takes', () => {
@@ -74,14 +74,15 @@ describe('PoliceForce', () => {
     for (const cell of visited) expect(Math.abs(JSON.parse(cell).col - 10)).toBeLessThanOrEqual(DEFAULT_CONFIG.searchRadiusTiles);
   });
 
-  it('drives home and parks after standing down', () => {
+  it('drives home and goes back on patrol after standing down', () => {
     const police = force([at(0, 0)]);
     police.raceTo(at(10, 0));
     run(police, 500);
     police.standDown();
     expect(police.cars[0].mode).toBe('returning');
-    run(police, 4000);
-    expect(police.cars[0]).toMatchObject({ mode: 'parked', ...at(0, 0) });
+    let ms = 0;
+    for (; police.cars[0].mode === 'returning' && ms < 10000; ms += 20) police.update(20);
+    expect(police.cars[0]).toMatchObject({ mode: 'patrolling', ...at(0, 0) });
   });
 
   it('does not back up when it turns around between two tiles', () => {
@@ -92,6 +93,35 @@ describe('PoliceForce', () => {
     police.raceTo(at(12, 0));
     police.update(20);
     expect(police.cars[0].x).toBeGreaterThan(x);
+  });
+
+  it('keeps idle cars driving near home at patrol speed, without turning around mid-street', () => {
+    const police = force([at(10, 1)]);
+    const [car] = police.cars;
+    const visited: string[] = [];
+    run(police, 60000, () => {
+      const cell = GRID.cellAt(car);
+      const key = `${cell.col},${cell.row}`;
+      if (visited.at(-1) !== key) visited.push(key);
+      expect(GRID.isRoad(cell)).toBe(true);
+      expect(Math.hypot(cell.col - 10, cell.row - 1)).toBeLessThanOrEqual(DEFAULT_CONFIG.patrolRadiusTiles);
+    });
+    expect(car.mode).toBe('patrolling');
+    expect(police.hasArrived()).toBe(false);
+    const expected = (60 * DEFAULT_CONFIG.policePatrolSpeed) / TILE;
+    expect(visited.length).toBeGreaterThan(expected * 0.9);
+    const uTurns = visited.filter((key, i) => i >= 2 && visited[i - 2] === key).length;
+    expect(uTurns).toBe(0);
+  });
+
+  it('turns around at a dead end, and waits where there is only one road tile', () => {
+    const lane = force([at(0, 0)], roadsFrom(['##.#']));
+    const visited = new Set<number>();
+    run(lane, 3000, () => visited.add(GRID.cellAt(lane.cars[0]).col));
+    expect([...visited].sort()).toEqual([0, 1]);
+    const alone = force([at(3, 0)], roadsFrom(['##.#']));
+    run(alone, 500);
+    expect(alone.cars[0]).toMatchObject(at(3, 0));
   });
 
   it('ignores cars that have no route', () => {

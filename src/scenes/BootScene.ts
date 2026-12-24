@@ -26,8 +26,9 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     this.anims.create({ key: 'run', frames: this.anims.generateFrameNumbers('sleigh', { start: SLEIGH.firstRun, end: SLEIGH.lastRun }), frameRate: 10, repeat: -1 });
-    this.anims.create({ key: 'twinkle', frames: this.anims.generateFrameNumbers('house_decor', {}), frameRate: 2, repeat: -1 });
-    this.anims.create({ key: 'siren', frames: this.anims.generateFrameNumbers('police', {}), frameRate: 7, repeat: -1 });
+    this.anims.create({ key: 'twinkle', frames: this.anims.generateFrameNumbers('house_decor', { start: 0, end: 1 }), frameRate: 2, repeat: -1 });
+    this.anims.create({ key: 'twinkle_back', frames: this.anims.generateFrameNumbers('house_decor', { start: 2, end: 3 }), frameRate: 2, repeat: -1 });
+    this.anims.create({ key: 'siren', frames: this.anims.generateFrameNumbers('police', { start: 0, end: 1 }), frameRate: 7, repeat: -1 });
     this.anims.create({ key: 'bell', frames: this.anims.generateFrameNumbers('fx', { frames: [FX.bellLeft, FX.bellRight] }), frameRate: 9, repeat: -1 });
     this.scene.start('Title');
   }

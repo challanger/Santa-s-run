@@ -3,8 +3,11 @@ import type { Rng } from './random';
 import type { RoadNetwork } from './roadNetwork';
 import type { Cell, Point } from './types';
 
-/** racing: straight to a target with sirens on. searching: roaming streets near Santa. */
-export type PoliceMode = 'parked' | 'racing' | 'searching' | 'returning';
+/**
+ * patrolling: driving around town with the lights off. racing: straight to a target with sirens on.
+ * searching: roaming the streets near Santa. returning: heading home to patrol again.
+ */
+export type PoliceMode = 'patrolling' | 'racing' | 'searching' | 'returning';
 
 export interface PoliceCar extends Point {
   id: number;
@@ -13,6 +16,8 @@ export interface PoliceCar extends Point {
   home: Cell;
   /** Road tiles still ahead. */
   path: Cell[];
+  /** The tile a patrolling car came from, so it does not turn around in the street. */
+  cameFrom: Cell | null;
 }
 
 export class PoliceForce {
@@ -27,7 +32,7 @@ export class PoliceForce {
   ) {
     for (const start of starts) {
       const home = roads.nearestRoad(start);
-      if (home) this.cars.push({ id: this.cars.length, mode: 'parked', heading: 0, home, path: [], ...roads.centreOf(home) });
+      if (home) this.cars.push({ id: this.cars.length, mode: 'patrolling', heading: 0, home, path: [], cameFrom: null, ...roads.centreOf(home) });
     }
   }
 
@@ -68,11 +73,11 @@ export class PoliceForce {
 
   update(dtMs: number): void {
     for (const car of this.cars) {
-      if (car.mode === 'parked') continue;
+      if (car.mode === 'patrolling' && car.path.length === 0) this.patrolOn(car);
       this.drive(car, dtMs);
       if (car.path.length > 0) continue;
       if (car.mode === 'searching') this.pickSearchStreet(car);
-      else if (car.mode === 'returning') car.mode = 'parked';
+      else if (car.mode === 'returning') car.mode = 'patrolling';
     }
   }
 
@@ -85,9 +90,22 @@ export class PoliceForce {
 
   private releaseExcept(busy: readonly PoliceCar[]): void {
     for (const car of this.cars) {
-      if (car.mode === 'parked' || busy.includes(car)) continue;
+      if (car.mode === 'patrolling' || busy.includes(car)) continue;
       this.setRoute(car, 'returning', this.roads.findPath(this.roads.cellAt(car), car.home) ?? []);
     }
+  }
+
+  /** Drives on to the next tile. At a junction it takes any street except the one it came from. */
+  private patrolOn(car: PoliceCar): void {
+    const here = this.roads.cellAt(car);
+    const inBeat = this.roads
+      .neighboursOf(here)
+      .filter((cell) => Math.hypot(cell.col - car.home.col, cell.row - car.home.row) <= this.config.patrolRadiusTiles);
+    const ahead = inBeat.filter((cell) => cell.col !== car.cameFrom?.col || cell.row !== car.cameFrom?.row);
+    const choices = ahead.length > 0 ? ahead : inBeat;
+    if (choices.length === 0) return;
+    car.cameFrom = here;
+    car.path = [choices[Math.floor(this.rng() * choices.length)]];
   }
 
   private pickSearchStreet(car: PoliceCar): void {
@@ -97,6 +115,7 @@ export class PoliceForce {
 
   private setRoute(car: PoliceCar, mode: PoliceMode, path: Cell[]): void {
     car.mode = mode;
+    car.cameFrom = null;
     car.path = [...path];
     // A car between two tiles need not back up to the centre of the one it is leaving.
     if (car.path.length > 1) {
@@ -106,8 +125,8 @@ export class PoliceForce {
   }
 
   private drive(car: PoliceCar, dtMs: number): void {
-    const { policeRaceSpeed, policeSearchSpeed, policeReturnSpeed } = this.config;
-    const speed = car.mode === 'racing' ? policeRaceSpeed : car.mode === 'searching' ? policeSearchSpeed : policeReturnSpeed;
+    const { policeRaceSpeed, policeSearchSpeed, policePatrolSpeed } = this.config;
+    const speed = car.mode === 'racing' ? policeRaceSpeed : car.mode === 'searching' ? policeSearchSpeed : policePatrolSpeed;
     let budget = (speed * dtMs) / 1000;
     while (budget > 0 && car.path.length > 0) {
       const next = this.roads.centreOf(car.path[0]);
